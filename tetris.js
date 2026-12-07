@@ -274,12 +274,24 @@ function playerRotate(dir) {
 }
 
 // --- 5. COMUNICACIÓN Y DIBUJADO ---
+function guardarLocal(nombre, puntos) {
+    const datos = JSON.parse(localStorage.getItem("tetris_hall_of_fame") || "[]");
+    datos.push({ nombre, puntos: Number(puntos) });
+    datos.sort((a, b) => b.puntos - a.puntos);
+    localStorage.setItem("tetris_hall_of_fame", JSON.stringify(datos.slice(0, 10)));
+    if (typeof renderHallLocal === "function") renderHallLocal();
+}
 function enviarPuntaje(nombre, puntos) {
+    if (location.hostname.endsWith("github.io") || location.protocol === "file:") {
+        guardarLocal(nombre, puntos);
+        return;
+    }
     const formData = new FormData();
-    formData.append('nombre', nombre);
-    formData.append('puntos', puntos);
-    fetch('save_score.php', { method: 'POST', body: formData })
-    .catch(err => console.error("Error al guardar:", err));
+    formData.append("nombre", nombre);
+    formData.append("puntos", puntos);
+    fetch("save_score.php", { method: "POST", body: formData })
+        .then(r => { if (!r.ok) guardarLocal(nombre, puntos); })
+        .catch(() => guardarLocal(nombre, puntos));
 }
 
 function drawMatrix(matrix, offset, ctx) {
